@@ -1,0 +1,392 @@
+{% extends 'base.html' %}
+
+{% block title %}Pipeline Status | Outreach Pipeline{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto space-y-8">
+    <!-- Header Summary -->
+    <div class="flex items-center justify-between border-b border-slate-800 pb-4">
+        <div>
+            <h1 class="text-2xl font-bold text-white flex items-center gap-2">
+                <i class="fa-solid fa-spinner animate-spin text-indigo-500" id="status-icon"></i>
+                Outreach Pipeline Process
+            </h1>
+            <p class="text-slate-400 text-sm mt-1">Target domain: <span class="text-white font-mono font-semibold" id="target-domain">{{ domain }}</span></p>
+        </div>
+        <a href="/" class="px-4 py-2 text-xs font-semibold uppercase tracking-wider text-slate-400 bg-slate-900 border border-slate-800 rounded-lg hover:text-white transition">
+            <i class="fa-solid fa-arrow-left mr-1"></i> Cancel Run
+        </a>
+    </div>
+
+    <!-- Progress Tracker Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <!-- Progress Bar and Steps Overview (Left 1/3) -->
+        <div class="glass-panel rounded-2xl p-6 border-slate-800/80 h-fit space-y-6 md:col-span-1">
+            <h2 class="text-lg font-bold text-white border-b border-slate-800 pb-2">Active Progression</h2>
+            
+            <!-- Progress Bar -->
+            <div class="space-y-2">
+                <div class="flex items-center justify-between text-xs font-mono text-slate-400">
+                    <span>PROGRESS</span>
+                    <span class="font-bold text-indigo-400" id="progress-percent">5%</span>
+                </div>
+                <div class="w-full bg-slate-900 rounded-full h-3.5 border border-slate-800 overflow-hidden">
+                    <div id="progress-bar" class="bg-indigo-600 h-full rounded-full transition-all duration-500 shadow-md shadow-indigo-500/25" style="width: 5%"></div>
+                </div>
+                <span id="current-step" class="text-xs font-mono text-slate-400 italic block mt-1">Initializing...</span>
+            </div>
+
+            <!-- Steps list -->
+            <div class="space-y-4 pt-2">
+                <div id="step-1" class="flex items-start gap-3 p-3 rounded-xl border border-slate-800/40 bg-slate-900/10 transition">
+                    <div class="h-6 w-6 rounded-full bg-slate-800 text-slate-500 flex items-center justify-center text-xs font-bold font-mono step-indicator"><i class="fa-solid fa-building"></i></div>
+                    <div>
+                        <span class="text-sm font-semibold text-slate-400 block step-title">Company Discovery</span>
+                        <span class="text-[10px] font-mono text-slate-500 tracking-wide step-details">0 companies found</span>
+                    </div>
+                </div>
+                <div id="step-2" class="flex items-start gap-3 p-3 rounded-xl border border-slate-800/40 bg-slate-900/10 transition">
+                    <div class="h-6 w-6 rounded-full bg-slate-800 text-slate-500 flex items-center justify-center text-xs font-bold font-mono step-indicator"><i class="fa-solid fa-users"></i></div>
+                    <div>
+                        <span class="text-sm font-semibold text-slate-400 block step-title">Contact Harvesting</span>
+                        <span class="text-[10px] font-mono text-slate-500 tracking-wide step-details">0 contacts harvested</span>
+                    </div>
+                </div>
+                <div id="step-3" class="flex items-start gap-3 p-3 rounded-xl border border-slate-800/40 bg-slate-900/10 transition">
+                    <div class="h-6 w-6 rounded-full bg-slate-800 text-slate-500 flex items-center justify-center text-xs font-bold font-mono step-indicator"><i class="fa-solid fa-envelope-circle-check"></i></div>
+                    <div>
+                        <span class="text-sm font-semibold text-slate-400 block step-title">Email Resolution</span>
+                        <span class="text-[10px] font-mono text-slate-500 tracking-wide step-details">0 emails verified</span>
+                    </div>
+                </div>
+                <div id="step-4" class="flex items-start gap-3 p-3 rounded-xl border border-slate-800/40 bg-slate-900/10 transition">
+                    <div class="h-6 w-6 rounded-full bg-slate-800 text-slate-500 flex items-center justify-center text-xs font-bold font-mono step-indicator"><i class="fa-solid fa-paper-plane"></i></div>
+                    <div>
+                        <span class="text-sm font-semibold text-slate-400 block step-title">SMTP Dispatch</span>
+                        <span class="text-[10px] font-mono text-slate-500 tracking-wide step-details">0 emails sent</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Checkpoint Board & Previews Viewport (Right 2/3) -->
+        <div class="md:col-span-3 space-y-6" id="dashboard-viewport">
+            <!-- Loading view placeholder -->
+            <div id="loading-viewport" class="glass-panel rounded-2xl p-12 text-center border-slate-800/80 flex flex-col items-center justify-center min-h-[300px]">
+                <i class="fa-solid fa-circle-notch animate-spin text-5xl text-indigo-500 mb-4"></i>
+                <h3 class="text-lg font-bold text-white">Asynchronous Processing Active</h3>
+                <p class="text-slate-400 mt-1 max-w-sm">The pipeline is communicating with OpenRouter, SerpAPI, Apollo, and Snov.io endpoints in the background.</p>
+            </div>
+
+            <!-- Checkpoint UI Block (Initially hidden) -->
+            <div id="checkpoint-viewport" class="hidden space-y-6">
+                <!-- Checkpoint Title and Submit Button -->
+                <div class="glass-panel rounded-2xl p-5 border-amber-500/30 bg-amber-500/5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                    <div>
+                        <h3 class="text-lg font-bold text-amber-400 flex items-center gap-2">
+                            <i class="fa-solid fa-shield-halved text-xl"></i> Outbox Safety Checkpoint
+                        </h3>
+                        <p class="text-slate-300 text-xs mt-1">Please review the resolved leads below, check email validity, and inspect the personalized AI email preview.</p>
+                    </div>
+                    <button onclick="confirmSend()" id="btn-confirm" class="glow-button px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-lg shadow-lg shadow-indigo-500/25 transition w-full sm:w-auto text-center flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-envelope-open-text"></i> Proceed with Outreach
+                    </button>
+                </div>
+
+                <!-- Checkpoint table and copy preview grids -->
+                <div class="grid grid-cols-1 xl:grid-cols-5 gap-6">
+                    <!-- Table column (3/5) -->
+                    <div class="glass-panel rounded-2xl p-6 border-slate-800/80 xl:col-span-3 overflow-x-auto space-y-4">
+                        <h4 class="font-bold text-white text-sm border-b border-slate-800 pb-2 flex items-center gap-2"><i class="fa-solid fa-users text-indigo-400"></i> Discovered Prospects List</h4>
+                        <table class="w-full text-left text-xs">
+                            <thead>
+                                <tr class="border-b border-slate-800 text-[10px] font-mono text-slate-400 uppercase tracking-wider">
+                                    <th class="py-2.5 px-1">Score</th>
+                                    <th class="py-2.5 px-1">Name</th>
+                                    <th class="py-2.5 px-1">Role</th>
+                                    <th class="py-2.5 px-1">Domain</th>
+                                    <th class="py-2.5 px-1">Email</th>
+                                    <th class="py-2.5 px-1">Source</th>
+                                    <th class="py-2.5 px-1 text-right">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-800/60 font-mono text-[11px]" id="leads-tbody">
+                                <!-- Populated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Email preview column (2/5) -->
+                    <div class="glass-panel rounded-2xl p-6 border-slate-800/80 xl:col-span-2 space-y-4 h-fit">
+                        <h4 class="font-bold text-white text-sm border-b border-slate-800 pb-2 flex items-center gap-2"><i class="fa-solid fa-eye text-emerald-400"></i> AI Personalization Preview</h4>
+                        <div class="bg-slate-950/80 border border-slate-850 rounded-xl p-4 font-mono text-xs text-slate-300 space-y-3 shadow-inner max-h-[350px] overflow-auto">
+                            <div><span class="text-slate-500 font-bold block text-[10px]">TO</span> <span id="preview-to" class="text-white"></span></div>
+                            <div><span class="text-slate-500 font-bold block text-[10px]">SUBJECT</span> <span id="preview-subject" class="text-indigo-300 font-sans font-semibold"></span></div>
+                            <div class="border-t border-slate-900 pt-3 leading-relaxed text-slate-300 font-sans text-xs whitespace-pre-wrap" id="preview-body">
+                                <!-- Body text -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Complete Viewport -->
+            <div id="completed-viewport" class="hidden glass-panel rounded-2xl p-8 border-emerald-500/30 bg-emerald-500/5 text-center flex flex-col items-center justify-center min-h-[350px] space-y-6">
+                <div class="h-16 w-16 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center text-3xl shadow-lg shadow-emerald-500/10">
+                    <i class="fa-solid fa-circle-check"></i>
+                </div>
+                <div class="space-y-2">
+                    <h3 class="text-2xl font-extrabold text-white tracking-tight">Outreach Pipeline Completed</h3>
+                    <p class="text-slate-300 text-sm max-w-md mx-auto">All stages were run successfully. Copies were personalized, SMTP sends executed (if configured), and outputs exported.</p>
+                </div>
+
+                <!-- Metrics Dashboard Panel -->
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 w-full max-w-3xl border-t border-slate-800/60 pt-6">
+                    <div class="p-3 bg-slate-950/60 border border-slate-800 rounded-xl">
+                        <span class="text-slate-500 text-[10px] font-mono block tracking-wider uppercase">Domains</span>
+                        <span class="text-xl font-bold text-white mt-1 block" id="metric-domains">0</span>
+                    </div>
+                    <div class="p-3 bg-slate-950/60 border border-slate-800 rounded-xl">
+                        <span class="text-slate-500 text-[10px] font-mono block tracking-wider uppercase">Leads</span>
+                        <span class="text-xl font-bold text-white mt-1 block" id="metric-leads">0</span>
+                    </div>
+                    <div class="p-3 bg-slate-950/60 border border-slate-800 rounded-xl">
+                        <span class="text-slate-500 text-[10px] font-mono block tracking-wider uppercase">Outreach Sends</span>
+                        <span class="text-xl font-bold text-white mt-1 block" id="metric-sends">0</span>
+                    </div>
+                    <div class="p-3 bg-slate-950/60 border border-slate-800 rounded-xl">
+                        <span class="text-slate-500 text-[10px] font-mono block tracking-wider uppercase">Cache Hits</span>
+                        <span class="text-xl font-bold text-white mt-1 block" id="metric-hits">0</span>
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row justify-center gap-4 pt-4">
+                    <a href="/" class="px-5 py-2.5 bg-slate-900 border border-slate-800 hover:text-white hover:border-slate-700 text-slate-300 font-semibold rounded-lg transition text-sm flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-home"></i> Back to Dashboard
+                    </a>
+                    <a href="/pipeline/download/{{ task_id }}/" download class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold rounded-lg shadow-md transition text-sm flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-download"></i> Download JSON Export
+                    </a>
+                </div>
+            </div>
+
+            <!-- Error Card Viewport -->
+            <div id="error-viewport" class="hidden glass-panel rounded-2xl p-8 border-red-500/30 bg-red-500/5 text-center flex flex-col items-center justify-center min-h-[300px] space-y-4">
+                <div class="h-14 w-14 rounded-full bg-red-500/10 border border-red-500/20 text-red-400 flex items-center justify-center text-2xl shadow-lg">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                </div>
+                <div>
+                    <h3 class="text-lg font-bold text-white">Fatal Pipeline Execution Failure</h3>
+                    <p class="text-red-400 mt-2 font-mono text-xs bg-red-950/20 border border-red-900/50 p-4 rounded-xl max-w-xl mx-auto text-left whitespace-pre-wrap" id="error-message"></p>
+                </div>
+                <a href="/" class="px-4 py-2 bg-slate-900 border border-slate-800 text-slate-300 text-xs font-semibold uppercase tracking-wider rounded-lg hover:text-white transition mt-4">
+                    <i class="fa-solid fa-arrow-left mr-1"></i> Return Dashboard
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const taskId = "{{ task_id }}";
+    const dryRun = {{ dry_run|yesno:"true,false" }};
+    let pollingInterval = null;
+
+    async function pollStatus() {
+        try {
+            const response = await fetch(`/pipeline/status/${taskId}/`);
+            if (!response.ok) {
+                clearInterval(pollingInterval);
+                showError("HTTP request failed fetching progress updates.");
+                return;
+            }
+            const data = await response.json();
+            
+            // 1. Update progress bar
+            document.getElementById('progress-bar').style.width = data.progress + '%';
+            document.getElementById('progress-percent').innerText = data.progress + '%';
+            document.getElementById('current-step').innerText = data.step;
+
+            // 2. Update step stats inside left-progress-list
+            updateStepIndicators(data);
+
+            // 3. Status checks
+            if (data.status === "checkpoint") {
+                clearInterval(pollingInterval);
+                renderCheckpoint(data);
+            } else if (data.status === "completed") {
+                clearInterval(pollingInterval);
+                renderCompleted(data);
+            } else if (data.status === "failed") {
+                clearInterval(pollingInterval);
+                renderFailed(data);
+            }
+        } catch (e) {
+            clearInterval(pollingInterval);
+            showError("Network error during polling: " + e.message);
+        }
+    }
+
+    function updateStepIndicators(data) {
+        // Step 1: Companies
+        const s1 = document.getElementById('step-1');
+        const s1Details = s1.querySelector('.step-details');
+        s1Details.innerText = `${data.companies_found} companies discovered`;
+        if (data.companies_found > 0) {
+            s1.querySelector('.step-indicator').innerHTML = '<i class="fa-solid fa-check text-emerald-500"></i>';
+            s1.classList.add('step-active');
+        }
+
+        // Step 2: Contacts
+        const s2 = document.getElementById('step-2');
+        const s2Details = s2.querySelector('.step-details');
+        s2Details.innerText = `${data.contacts_found} contacts harvested`;
+        if (data.contacts_found > 0) {
+            s2.querySelector('.step-indicator').innerHTML = '<i class="fa-solid fa-check text-emerald-500"></i>';
+            s2.classList.add('step-active');
+        }
+
+        // Step 3: Emails
+        const s3 = document.getElementById('step-3');
+        const s3Details = s3.querySelector('.step-details');
+        s3Details.innerText = `${data.emails_verified} emails verified`;
+        if (data.emails_verified > 0) {
+            s3.querySelector('.step-indicator').innerHTML = '<i class="fa-solid fa-check text-emerald-500"></i>';
+            s3.classList.add('step-active');
+        }
+
+        // Step 4: SMTP Send
+        const s4 = document.getElementById('step-4');
+        if (data.status === "sending" || data.status === "completed") {
+            s4.classList.add('step-active');
+            if (data.summary) {
+                s4.querySelector('.step-details').innerText = `${data.summary.emails_sent} sent, ${data.summary.failures} failed`;
+                s4.querySelector('.step-indicator').innerHTML = '<i class="fa-solid fa-check text-emerald-500"></i>';
+            } else {
+                s4.querySelector('.step-details').innerText = "SMTP outbox running...";
+                s4.querySelector('.step-indicator').innerHTML = '<i class="fa-solid fa-spinner animate-spin text-indigo-400"></i>';
+            }
+        }
+    }
+
+    function renderCheckpoint(data) {
+        document.getElementById('loading-viewport').classList.add('hidden');
+        document.getElementById('checkpoint-viewport').classList.remove('hidden');
+        document.getElementById('status-icon').className = "fa-solid fa-shield-halved text-amber-500 animate-pulse";
+
+        // Render Leads Table
+        const tbody = document.getElementById('leads-tbody');
+        tbody.innerHTML = '';
+        
+        data.records.forEach((r, idx) => {
+            const tr = document.createElement('tr');
+            tr.className = "hover:bg-slate-900/25 transition cursor-pointer" + (idx === 0 ? " bg-slate-900/10 border-l-2 border-indigo-500" : "");
+            tr.onclick = () => loadPreview(r, tr);
+
+            const statusColor = r.status === "skipped_duplicate" ? "text-yellow-400" : "text-emerald-400";
+            
+            tr.innerHTML = `
+                <td class="py-2.5 px-1 text-slate-500 font-bold font-sans">${r.score}</td>
+                <td class="py-2.5 px-1 text-white font-sans font-medium">${r.name}</td>
+                <td class="py-2.5 px-1 text-slate-400">${r.role}</td>
+                <td class="py-2.5 px-1 text-slate-500">${r.domain}</td>
+                <td class="py-2.5 px-1 text-indigo-400 font-sans">${r.email}</td>
+                <td class="py-2.5 px-1 text-slate-500">${r.source}</td>
+                <td class="py-2.5 px-1 text-right font-sans font-bold ${statusColor}">${r.status.replace('skipped_duplicate', 'duplicate').replace('skipped_dry_run', 'dry run').upper()}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+
+        // Load first email into preview frame
+        if (data.records.length > 0) {
+            loadPreview(data.records[0], tbody.children[0]);
+        }
+    }
+
+    function loadPreview(record, trElement) {
+        // Highlight selected row
+        const rows = document.getElementById('leads-tbody').children;
+        for (let row of rows) {
+            row.className = "hover:bg-slate-900/25 transition cursor-pointer";
+        }
+        trElement.className = "hover:bg-slate-900/25 transition cursor-pointer bg-slate-900/15 border-l-2 border-indigo-500";
+
+        // Pop data
+        document.getElementById('preview-to').innerText = record.email;
+        document.getElementById('preview-subject').innerText = record.subject;
+        document.getElementById('preview-body').innerText = record.body;
+    }
+
+    async function confirmSend() {
+        const btn = document.getElementById('btn-confirm');
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner animate-spin"></i> Triggering Sends...';
+
+        try {
+            const res = await fetch(`/pipeline/confirm/${taskId}/`, { method: 'POST' });
+            if (res.ok) {
+                // Resume polling
+                document.getElementById('checkpoint-viewport').classList.add('hidden');
+                document.getElementById('loading-viewport').classList.remove('hidden');
+                document.getElementById('status-icon').className = "fa-solid fa-spinner animate-spin text-indigo-500";
+                pollingInterval = setInterval(pollStatus, 1000);
+            } else {
+                alert("Failed to confirm outreach sends.");
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-envelope-open-text"></i> Proceed with Outreach';
+            }
+        } catch (e) {
+            alert("Error: " + e.message);
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-envelope-open-text"></i> Proceed with Outreach';
+        }
+    }
+
+    function renderCompleted(data) {
+        document.getElementById('loading-viewport').classList.add('hidden');
+        document.getElementById('checkpoint-viewport').classList.add('hidden');
+        document.getElementById('completed-viewport').classList.remove('hidden');
+        document.getElementById('status-icon').className = "fa-solid fa-circle-check text-emerald-500";
+        document.getElementById('status-icon').classList.remove('animate-spin');
+
+        // Populate metrics dashboard
+        document.getElementById('metric-domains').innerText = data.summary.companies_processed;
+        document.getElementById('metric-leads').innerText = data.summary.emails_verified;
+        document.getElementById('metric-sends').innerText = data.summary.emails_sent;
+        document.getElementById('metric-hits').innerText = data.summary.cache_hits;
+        
+        // Final updates to progress bar
+        document.getElementById('progress-bar').style.width = '100%';
+        document.getElementById('progress-percent').innerText = '100%';
+        document.getElementById('current-step').innerText = 'Complete.';
+
+        // Complete step list checkmarks
+        updateStepIndicators(data);
+    }
+
+    function renderFailed(data) {
+        document.getElementById('loading-viewport').classList.add('hidden');
+        document.getElementById('checkpoint-viewport').classList.add('hidden');
+        document.getElementById('error-viewport').classList.remove('hidden');
+        document.getElementById('status-icon').className = "fa-solid fa-triangle-exclamation text-red-500";
+        document.getElementById('status-icon').classList.remove('animate-spin');
+
+        document.getElementById('error-message').innerText = data.error || "An unknown exception crashed the background loop worker.";
+    }
+
+    function showError(msg) {
+        document.getElementById('loading-viewport').classList.add('hidden');
+        document.getElementById('checkpoint-viewport').classList.add('hidden');
+        document.getElementById('error-viewport').classList.remove('hidden');
+        document.getElementById('error-message').innerText = msg;
+    }
+
+    // String prototype utility
+    String.prototype.upper = function() {
+        return this.toUpperCase();
+    };
+
+    // Start status polling immediately
+    pollingInterval = setInterval(pollStatus, 1000);
+</script>
+{% endblock %}

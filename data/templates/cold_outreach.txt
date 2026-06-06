@@ -1,0 +1,15 @@
+Subject: Quick question for {{company}}'s {{role}}
+
+Hi {{name}},
+
+I was researching companies in the {{industry}} space and noticed that {{company}} is doing some really impressive work. 
+
+As the {{role}}, I imagined you are focused on optimizing your team's workflow and finding efficiencies. We've recently helped teams similar to yours scale their outbound capabilities and save significant developer time.
+
+Would you be open to a brief 10-minute chat next week to share how we might help {{company}}?
+
+Best regards,
+
+Karthigeyan S.
+Automated Outreach Team
+karthigeyan.s1108@gmail.com

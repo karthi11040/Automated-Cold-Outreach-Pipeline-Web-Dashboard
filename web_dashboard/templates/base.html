@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-slate-950">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Automated Outreach Pipeline Dashboard{% endblock %}</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Outfit', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style>
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.65);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .glow-button {
+            transition: all 0.3s ease;
+            box-shadow: 0 0 0 0 rgba(79, 70, 229, 0);
+        }
+        .glow-button:hover {
+            box-shadow: 0 0 20px 2px rgba(99, 102, 241, 0.45);
+        }
+        .step-active {
+            border-color: #6366f1;
+            box-shadow: 0 0 15px 1px rgba(99, 102, 241, 0.25);
+        }
+        .gradient-text {
+            background: linear-gradient(135deg, #a5b4fc 0%, #6366f1 50%, #4f46e5 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+    </style>
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="h-full font-sans text-slate-200 antialiased flex flex-col">
+    <!-- Header Navbar -->
+    <header class="glass-panel sticky top-0 z-40 w-full border-b border-slate-800/80 px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+            <div class="h-10 w-10 rounded-lg bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center text-white shadow-lg shadow-indigo-500/20">
+                <i class="fa-solid fa-paper-plane text-lg animate-pulse"></i>
+            </div>
+            <div>
+                <span class="text-xl font-bold tracking-tight text-white">Antigravity</span>
+                <span class="text-xs block text-slate-400 font-mono tracking-wider -mt-1 uppercase">Outreach Engine v1.0</span>
+            </div>
+        </div>
+        <nav class="flex items-center gap-6">
+            <a href="/" class="text-sm font-medium text-slate-300 hover:text-white transition"><i class="fa-solid fa-home mr-1"></i> Dashboard</a>
+            <a href="https://github.com" target="_blank" class="text-sm font-medium text-slate-400 hover:text-white transition"><i class="fa-brands fa-github mr-1"></i> Codebase</a>
+        </nav>
+    </header>
+
+    <!-- Content body -->
+    <main class="flex-1 overflow-auto bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 px-6 py-8">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-900 bg-slate-950 px-6 py-4 text-center text-xs text-slate-500 font-mono flex flex-col md:flex-row justify-between gap-2">
+        <p>© 2026 Antigravity Enterprise Inc. All rights reserved.</p>
+        <p class="flex items-center justify-center gap-1"><i class="fa-solid fa-shield-halved text-emerald-500"></i> Resilient 3-Layer Failover Architecture Active</p>
+    </footer>
+</body>
+</html>

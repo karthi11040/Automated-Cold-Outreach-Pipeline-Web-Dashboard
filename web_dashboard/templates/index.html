@@ -1,0 +1,266 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard | Outreach Pipeline{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto space-y-8">
+    <!-- Main Welcome Header -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+            <h1 class="text-3xl font-extrabold text-white tracking-tight">Automated Outreach Dashboard</h1>
+            <p class="text-slate-400 mt-1">Accepts a domain, discovers similar companies, extracts decision-makers, and sends personalized campaigns.</p>
+        </div>
+        <button onclick="clearCache()" class="px-4 py-2 text-xs font-semibold uppercase tracking-wider text-red-400 bg-red-950/35 border border-red-900/60 rounded-lg hover:bg-red-900/40 hover:text-red-300 transition flex items-center gap-2">
+            <i class="fa-solid fa-trash-can"></i> Purge Cache Database
+        </button>
+    </div>
+
+    <!-- Stats Cards Grid -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- Card 1: Companies -->
+        <div class="glass-panel rounded-xl p-5 flex items-center justify-between shadow-sm">
+            <div>
+                <span class="text-slate-400 text-xs font-semibold font-mono tracking-wider uppercase block">Cached Companies</span>
+                <span class="text-3xl font-bold text-white mt-1 block">{{ cache_stats.companies }}</span>
+            </div>
+            <div class="h-12 w-12 rounded-lg bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 text-xl">
+                <i class="fa-solid fa-building"></i>
+            </div>
+        </div>
+        <!-- Card 2: Contacts -->
+        <div class="glass-panel rounded-xl p-5 flex items-center justify-between shadow-sm">
+            <div>
+                <span class="text-slate-400 text-xs font-semibold font-mono tracking-wider uppercase block">Cached Contacts</span>
+                <span class="text-3xl font-bold text-white mt-1 block">{{ cache_stats.contacts }}</span>
+            </div>
+            <div class="h-12 w-12 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 text-xl">
+                <i class="fa-solid fa-users"></i>
+            </div>
+        </div>
+        <!-- Card 3: Emails -->
+        <div class="glass-panel rounded-xl p-5 flex items-center justify-between shadow-sm">
+            <div>
+                <span class="text-slate-400 text-xs font-semibold font-mono tracking-wider uppercase block">Verified Emails</span>
+                <span class="text-3xl font-bold text-white mt-1 block">{{ cache_stats.emails }}</span>
+            </div>
+            <div class="h-12 w-12 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 text-xl">
+                <i class="fa-solid fa-envelope-circle-check"></i>
+            </div>
+        </div>
+        <!-- Card 4: Sent Outreach -->
+        <div class="glass-panel rounded-xl p-5 flex items-center justify-between shadow-sm">
+            <div>
+                <span class="text-slate-400 text-xs font-semibold font-mono tracking-wider uppercase block">Sent Campaigns</span>
+                <span class="text-3xl font-bold text-white mt-1 block">{{ cache_stats.sent }}</span>
+            </div>
+            <div class="h-12 w-12 rounded-lg bg-sky-500/10 border border-sky-500/20 flex items-center justify-center text-sky-400 text-xl">
+                <i class="fa-solid fa-paper-plane"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- Two Column Layout: Run Form & Sent History -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <!-- Left Column: Outreach Launcher Form (1/3 width) -->
+        <div class="glass-panel rounded-2xl p-6 shadow-md border-slate-800/80 h-fit space-y-6">
+            <h2 class="text-xl font-bold text-white flex items-center gap-2 border-b border-slate-800 pb-3">
+                <i class="fa-solid fa-rocket text-indigo-500"></i> Start New Outreach
+            </h2>
+            
+            <form action="/pipeline/run/" method="POST" class="space-y-4">
+                <!-- Target Domain input -->
+                <div class="space-y-1">
+                    <label for="domain" class="text-xs font-semibold text-slate-400 uppercase tracking-wider block">Target Domain</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-globe absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500"></i>
+                        <input type="text" id="domain" name="domain" placeholder="openai.com" required
+                            class="w-full bg-slate-900/60 border border-slate-800 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 rounded-lg py-2 pl-10 pr-4 text-white placeholder-slate-600 focus:outline-none transition">
+                    </div>
+                </div>
+
+                <!-- Limits Inputs Grid -->
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="space-y-1">
+                        <label for="max_companies" class="text-xs font-semibold text-slate-400 uppercase tracking-wider block">Max Companies</label>
+                        <input type="number" id="max_companies" name="max_companies" value="{{ defaults.max_companies }}" min="1" max="25" required
+                            class="w-full bg-slate-900/60 border border-slate-800 focus:border-indigo-500 rounded-lg py-2 px-3 text-white focus:outline-none transition">
+                    </div>
+                    <div class="space-y-1">
+                        <label for="max_contacts" class="text-xs font-semibold text-slate-400 uppercase tracking-wider block">Max Contacts</label>
+                        <input type="number" id="max_contacts" name="max_contacts" value="{{ defaults.max_contacts }}" min="1" max="100" required
+                            class="w-full bg-slate-900/60 border border-slate-800 focus:border-indigo-500 rounded-lg py-2 px-3 text-white focus:outline-none transition">
+                    </div>
+                </div>
+
+                <!-- Dry Run checkbox -->
+                <div class="flex items-center gap-2 pt-2">
+                    <input type="checkbox" id="dry_run" name="dry_run" value="true" checked
+                        class="h-4 w-4 rounded border-slate-800 bg-slate-900 text-indigo-600 focus:ring-indigo-500/50">
+                    <label for="dry_run" class="text-sm font-medium text-slate-300 select-none">
+                        Execute in <strong>Dry Run</strong> Mode
+                    </label>
+                </div>
+                <p class="text-xs text-slate-500 font-mono italic -mt-1 pl-6">Generates, resolves, caches, and exports but skips SMTP sending.</p>
+
+                <!-- Run button -->
+                <button type="submit" class="w-full glow-button bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-2.5 rounded-lg transition mt-4 flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-play"></i> Trigger Pipeline
+                </button>
+            </form>
+        </div>
+
+        <!-- Right Column: Tabbed Logs (2/3 width) -->
+        <div class="glass-panel rounded-2xl p-6 shadow-md border-slate-800/80 lg:col-span-2 space-y-6">
+            <!-- Tabs Navigation -->
+            <div class="flex items-center gap-4 border-b border-slate-800 pb-2">
+                <button onclick="switchTab('tab-runs')" id="btn-tab-runs" class="text-sm font-bold text-white border-b-2 border-indigo-500 pb-2 px-1 focus:outline-none transition">
+                    <i class="fa-solid fa-clock-rotate-left text-indigo-400 mr-1"></i> Search Run History
+                </button>
+                <button onclick="switchTab('tab-emails')" id="btn-tab-emails" class="text-sm font-semibold text-slate-400 hover:text-slate-200 pb-2 px-1 focus:outline-none transition">
+                    <i class="fa-solid fa-paper-plane text-emerald-400 mr-1"></i> Outbox Recipient History
+                </button>
+            </div>
+
+            <!-- Tab 1: Runs History -->
+            <div id="tab-runs" class="space-y-4">
+                {% if search_history %}
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead>
+                            <tr class="border-b border-slate-800 text-xs font-mono text-slate-400 uppercase tracking-wider">
+                                <th class="py-3 px-2">Target Domain</th>
+                                <th class="py-3 px-2">Start Date</th>
+                                <th class="py-3 px-2">Limits</th>
+                                <th class="py-3 px-2">Leads Scraped</th>
+                                <th class="py-3 px-2">Status</th>
+                                <th class="py-3 px-2 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-800/60 font-mono text-xs">
+                            {% for run in search_history %}
+                            <tr class="hover:bg-slate-900/25 transition">
+                                <td class="py-3 px-2">
+                                    <span class="text-white font-sans font-medium">{{ run.domain }}</span>
+                                    {% if run.dry_run %}
+                                    <span class="text-[10px] ml-1.5 px-1 py-0.25 bg-slate-800/80 border border-slate-700 text-slate-400 rounded">DRY</span>
+                                    {% endif %}
+                                </td>
+                                <td class="py-3 px-2 text-slate-500">{{ run.created_at }}</td>
+                                <td class="py-3 px-2 text-slate-400">{{ run.max_companies }}c / {{ run.max_contacts }}m</td>
+                                <td class="py-3 px-2 text-slate-300">
+                                    {{ run.emails_verified }} verified 
+                                    <span class="text-[10px] text-slate-500 block">({{ run.cache_hits }} cache hits)</span>
+                                </td>
+                                <td class="py-3 px-2">
+                                    {% if run.status == 'completed' %}
+                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-emerald-950/50 border border-emerald-900/80 text-emerald-400">COMPLETED</span>
+                                    {% elif run.status == 'failed' %}
+                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-red-950/50 border border-red-900/80 text-red-400">FAILED</span>
+                                    {% elif run.status == 'checkpoint' %}
+                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-amber-950/50 border border-amber-900/80 text-amber-400 animate-pulse">CHECKPOINT</span>
+                                    {% else %}
+                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-blue-950/50 border border-blue-900/80 text-blue-400 animate-pulse">RUNNING</span>
+                                    {% endif %}
+                                </td>
+                                <td class="py-3 px-2 text-right space-x-2">
+                                    <a href="/pipeline/progress/{{ run.task_id }}/" class="text-indigo-400 hover:text-indigo-300 font-sans text-xs underline font-medium">
+                                        <i class="fa-solid fa-eye"></i> View
+                                    </a>
+                                    {% if run.status == 'completed' %}
+                                    <a href="/pipeline/download/{{ run.task_id }}/" class="text-emerald-400 hover:text-emerald-300 font-sans text-xs underline font-medium">
+                                        <i class="fa-solid fa-download"></i> JSON
+                                    </a>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="py-12 text-center text-slate-500 font-mono">
+                    <i class="fa-solid fa-clock text-4xl block mb-2 opacity-40"></i>
+                    No pipeline runs recorded in search history.
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Tab 2: Outbox History (Initially hidden) -->
+            <div id="tab-emails" class="hidden space-y-4">
+                {% if history %}
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead>
+                            <tr class="border-b border-slate-800 text-xs font-mono text-slate-400 uppercase tracking-wider">
+                                <th class="py-3 px-2">Recipient Email</th>
+                                <th class="py-3 px-2">Company Domain</th>
+                                <th class="py-3 px-2">Outreach Subject</th>
+                                <th class="py-3 px-2">Sent Date</th>
+                                <th class="py-3 px-2 text-right">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-800/60 font-mono text-xs">
+                            {% for item in history %}
+                            <tr class="hover:bg-slate-900/25 transition">
+                                <td class="py-3 px-2 text-white font-sans font-medium">{{ item.email }}</td>
+                                <td class="py-3 px-2 text-slate-400">{{ item.domain }}</td>
+                                <td class="py-3 px-2 text-slate-300 max-w-[200px] truncate font-sans">{{ item.subject }}</td>
+                                <td class="py-3 px-2 text-slate-500">{{ item.sent_at }}</td>
+                                <td class="py-3 px-2 text-right">
+                                    {% if item.status == 'sent' %}
+                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-emerald-950/50 border border-emerald-900/80 text-emerald-400">SENT</span>
+                                    {% else %}
+                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-red-950/50 border border-red-900/80 text-red-400">{{ item.status|upper }}</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="py-12 text-center text-slate-500 font-mono">
+                    <i class="fa-solid fa-inbox text-4xl block mb-2 opacity-40"></i>
+                    No outreach emails logged in history yet.
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function switchTab(tabId) {
+        document.getElementById('tab-runs').classList.add('hidden');
+        document.getElementById('tab-emails').classList.add('hidden');
+        document.getElementById(tabId).classList.remove('hidden');
+
+        const btnRuns = document.getElementById('btn-tab-runs');
+        const btnEmails = document.getElementById('btn-tab-emails');
+
+        if (tabId === 'tab-runs') {
+            btnRuns.className = "text-sm font-bold text-white border-b-2 border-indigo-500 pb-2 px-1 focus:outline-none transition";
+            btnEmails.className = "text-sm font-semibold text-slate-400 hover:text-slate-200 pb-2 px-1 focus:outline-none transition";
+        } else {
+            btnEmails.className = "text-sm font-bold text-white border-b-2 border-indigo-500 pb-2 px-1 focus:outline-none transition";
+            btnRuns.className = "text-sm font-semibold text-slate-400 hover:text-slate-200 pb-2 px-1 focus:outline-none transition";
+        }
+    }
+
+    async function clearCache() {
+        if (!confirm("Are you sure you want to clear the SQLite cache? Company discovery, contacts, and emails cache will be purged.")) return;
+        
+        try {
+            const res = await fetch('/pipeline/clear-cache/', { method: 'POST' });
+            if (res.ok) {
+                alert("Caches purged successfully.");
+                window.location.reload();
+            } else {
+                alert("Failed to clear caches.");
+            }
+        } catch (e) {
+            alert("Error connecting to server: " + e.message);
+        }
+    }
+</script>
+{% endblock %}
